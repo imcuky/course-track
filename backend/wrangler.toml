@@ -1,0 +1,9 @@
+name = "course-track-api"
+main = "src/worker.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+CORS_ORIGIN = "https://imcuky.github.io"
+# Set secrets via:
+#   npx wrangler secret put DATABASE_URL
+#   npx wrangler secret put AUTH_SECRET

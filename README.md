@@ -1,28 +1,41 @@
 # CourseTrack
 
-CourseTrack is a fast, multilingual (English / French) academic task, deadline, and schedule manager built with React 18, Vite, and Express.
+CourseTrack is a fast, multilingual (EN / FR) academic task, deadline, and schedule manager built on a modern **\$0 free-tier** full-stack architecture:
 
-## Features
-- **Overview**: Live workspace statistics and quick-start workflow.
-- **Assignment Dashboard**: Create, edit, search, filter (`All`, `Active`, `Done`, `Overdue`), toggle completion optimistically, update due dates inline, and delete assignments.
-- **Calendar View**: Native localized monthly grid (`EN` / `FR`) with selected-day agenda, assignment due markers, and full event scheduling/editing/deletion.
-- **Notification Center**: Automatically surfaces overdue tasks, upcoming assignments (next 7 days), and upcoming events with one-click completion.
-- **Storage**: Connects to MongoDB (`MONGODB_URI`) when available, and seamlessly falls back to local JSON persistence (`backend/data.json`) with in-memory JSON buffer caching.
+- **Frontend**: React 18 + Vite 6 + Vanilla CSS (zero heavy UI/calendar/i18n bloat)
+- **Backend**: TypeScript + **Hono** + **Zod** + **Drizzle ORM** (**PostgreSQL / Neon Serverless**)
+- **Auth**: Edge-compatible Web Crypto PBKDF2 + HMAC-SHA256 Bearer tokens with multi-user data isolation & 1-click Instant Demo
+- **Live Demo**: `https://imcuky.github.io/course-track/`
 
-## Quick Start
+## Local Development (Zero-Config)
 
 ```bash
-# 1. Install frontend & backend dependencies
 npm install
 npm --prefix backend install
 
-# 2. Build production bundle and run full-stack server on :5000
-npm run build
-npm --prefix backend start
+# Run Hono TypeScript API on :5000 (auto local JSON store when DATABASE_URL is unset)
+npm --prefix backend run dev
+
+# Run Vite dev server on :3000 (proxies /api -> :5000)
+npm run dev
 ```
 
-For development with hot reload:
+## Production \$0 Deployment (Cloudflare Workers + Neon PostgreSQL)
+
 ```bash
-npm --prefix backend start   # API on :5000
-npm run dev                  # Vite dev server on :3000 (proxies /api -> :5000)
+# 1. Push Drizzle PostgreSQL schema to Neon (free tier)
+DATABASE_URL="postgres://..." npm --prefix backend run db:push
+
+# 2. Deploy Hono API to Cloudflare Workers (free 100k req/day)
+cd backend && npx wrangler secret put DATABASE_URL && npx wrangler secret put AUTH_SECRET && npx wrangler deploy
+
+# 3. Point GitHub Pages repo variable VITE_API_URL to your Worker URL (optional; works standalone without it)
+```
+
+## Verification
+
+```bash
+npm --prefix backend run typecheck
+npm --prefix backend test
+npm run build
 ```

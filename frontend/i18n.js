@@ -21,6 +21,9 @@ const D = {
     add: 'Add', save: 'Save', update: 'Update', cancel: 'Cancel', del: 'Delete', mark_done: 'Done',
     saved: 'Saved', deleted: 'Deleted', err: 'Action failed', fill_req: 'Fill all required fields',
     bad_time: 'End time must be after start time',
+    sign_in: 'Sign in', sign_up: 'Create account', sign_out: 'Sign out', try_demo: 'Try Instant Demo',
+    email: 'Email', password: 'Password', name: 'Name', auth_sub: 'Sync coursework across devices with your personal workspace.',
+    switch_up: 'New here? Create account', switch_in: 'Already have an account? Sign in',
   },
   fr: {
     nav_home: 'Aperçu', nav_dashboard: 'Devoirs', nav_calendar: 'Calendrier', nav_notifications: 'Alertes',
@@ -44,6 +47,9 @@ const D = {
     add: 'Ajouter', save: 'Enregistrer', update: 'Mettre à jour', cancel: 'Annuler', del: 'Supprimer', mark_done: 'Fait',
     saved: 'Enregistré', deleted: 'Supprimé', err: 'Erreur réseau', fill_req: 'Remplissez les champs requis',
     bad_time: 'L’heure de fin doit suivre le début',
+    sign_in: 'Connexion', sign_up: 'Créer un compte', sign_out: 'Déconnexion', try_demo: 'Essayer la démo',
+    email: 'E-mail', password: 'Mot de passe', name: 'Nom', auth_sub: 'Synchronisez vos devoirs et votre calendrier personnel.',
+    switch_up: 'Nouveau ? Créer un compte', switch_in: 'Déjà un compte ? Se connecter',
   },
 };
 
