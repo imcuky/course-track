@@ -1,148 +1,71 @@
 const express = require('express');
 const cors = require('cors');
-const bodyParser = require('body-parser');
 const mongoose = require('mongoose');
+const fs = require('fs');
+const path = require('path');
+const { randomUUID } = require('crypto');
 
 const app = express();
-const port = 5000;
+const PORT = process.env.PORT || 5000;
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
+const distDir = path.join(__dirname, '..', 'dist');
+app.use(cors(), express.json());
 
-app.use(cors());
-app.use(bodyParser.json());
+const models = {
+  assignments: mongoose.model('Assignment', new mongoose.Schema({ title: String, dueDate: String, course: String, type: String, detail: String, completed: Boolean })),
+  events: mongoose.model('Event', new mongoose.Schema({ title: String, start: Date, end: Date, startTime: String, endTime: String })),
+};
 
-// connet MongoDB
-mongoose.connect('mongodb://localhost:27017/course-track', {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
+let mongo = false;
+const store = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) : { assignments: [], events: [] };
+const cache = { assignments: null, events: null, bootstrap: null };
+const clear = (k) => { cache[k] = cache.bootstrap = null; };
+const save = () => fs.promises.writeFile(DATA_FILE, JSON.stringify(store)).catch(() => {});
+const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => res.status(500).json({ error: e.message }));
+const list = (k) => (mongo ? models[k].find().lean() : store[k]);
+
+if (process.env.STORAGE_MODE !== 'local') {
+  mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/course-track', { serverSelectionTimeoutMS: 1200 })
+    .then(() => { mongo = true; clear('assignments'); clear('events'); }).catch(() => {});
+}
+
+app.get('/api/health', (_, res) => res.json({ ok: true, storage: mongo ? 'mongodb' : 'local' }));
+app.get('/api/bootstrap', wrap(async (_, res) => {
+  if (!cache.bootstrap) {
+    const [assignments, events] = await Promise.all([list('assignments'), list('events')]);
+    cache.bootstrap = Buffer.from(JSON.stringify({ assignments, events }));
+  }
+  res.type('json').send(cache.bootstrap);
+}));
+
+['assignments', 'events'].forEach((k) => {
+  app.get(`/api/${k}`, wrap(async (_, res) => {
+    if (!cache[k]) cache[k] = Buffer.from(JSON.stringify(await list(k)));
+    res.type('json').send(cache[k]);
+  }));
+  app.post(`/api/${k}`, wrap(async (req, res) => {
+    const doc = mongo ? (await models[k].create(req.body)).toObject() : { _id: randomUUID(), ...req.body };
+    if (!mongo) { store[k].push(doc); save(); }
+    clear(k); res.status(201).json(doc);
+  }));
+  app.put(`/api/${k}/:id`, wrap(async (req, res) => {
+    const i = mongo ? -1 : store[k].findIndex((d) => d._id === req.params.id);
+    const doc = mongo ? await models[k].findByIdAndUpdate(req.params.id, req.body, { new: true }).lean()
+      : (i < 0 ? null : (store[k][i] = { ...store[k][i], ...req.body, _id: req.params.id }));
+    if (!doc) return res.status(404).json({ error: 'Not found' });
+    if (!mongo) save();
+    clear(k); res.json(doc);
+  }));
+  app.delete(`/api/${k}/:id`, wrap(async (req, res) => {
+    if (mongo) await models[k].findByIdAndDelete(req.params.id);
+    else { store[k] = store[k].filter((d) => d._id !== req.params.id); save(); }
+    clear(k); res.sendStatus(200);
+  }));
 });
 
-const db = mongoose.connection;
-db.on('error', console.error.bind(console, 'MongoDB connection error:'));
-db.once('open', () => {
-    console.log('Connected to MongoDB');
-});
-
-
-const assignmentSchema = new mongoose.Schema({
-    title: String,
-    dueDate: String,
-    course: String,
-    type: String,
-    detail: String,
-    completed: Boolean
-});
-
-const Assignment = mongoose.model('Assignment', assignmentSchema);
-
-
-const eventSchema = new mongoose.Schema({
-    title: String,
-    start: Date,
-    end: Date,
-    startTime: String,
-    endTime: String
-});
-
-const Event = mongoose.model('Event', eventSchema);
-
-// 获取所有作业
-app.get('/api/assignments', async (req, res) => {
-    try {
-        const assignments = await Assignment.find();
-        res.json(assignments);
-    } catch (error) {
-        console.error('Error fetching assignments:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// add new assignment
-app.post('/api/assignments', async (req, res) => {
-    try {
-        const newAssignment = new Assignment(req.body);
-        const savedAssignment = await newAssignment.save();
-        res.json(savedAssignment);
-    } catch (error) {
-        console.error('Error adding assignment:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// update assignment
-app.put('/api/assignments/:id', async (req, res) => {
-    try {
-        const updatedAssignment = await Assignment.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            { new: true }
-        );
-        res.json(updatedAssignment);
-    } catch (error) {
-        console.error('Error updating assignment:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// delete assignment
-app.delete('/api/assignments/:id', async (req, res) => {
-    try {
-        await Assignment.findByIdAndDelete(req.params.id);
-        res.sendStatus(200);
-    } catch (error) {
-        console.error('Error deleting assignment:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// get all event
-app.get('/api/events', async (req, res) => {
-    try {
-        const events = await Event.find();
-        res.json(events);
-    } catch (error) {
-        console.error('Error fetching events:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// add new event
-app.post('/api/events', async (req, res) => {
-    try {
-        const newEvent = new Event(req.body);
-        const savedEvent = await newEvent.save();
-        res.json(savedEvent);
-    } catch (error) {
-        console.error('Error adding event:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// update event
-app.put('/api/events/:id', async (req, res) => {
-    try {
-        const updatedEvent = await Event.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            { new: true }
-        );
-        res.json(updatedEvent);
-    } catch (error) {
-        console.error('Error updating event:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// delete event
-app.delete('/api/events/:id', async (req, res) => {
-    try {
-        await Event.findByIdAndDelete(req.params.id);
-        res.sendStatus(200);
-    } catch (error) {
-        console.error('Error deleting event:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-// start the server
-app.listen(port, () => {
-    console.log(`Server is running on port ${port}`);
-});
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir, { maxAge: '1d' }));
+  app.get('*', (_, res) => res.sendFile(path.join(distDir, 'index.html')));
+}
+if (require.main === module) app.listen(PORT, () => console.log(`CourseTrack API :${PORT}`));
+module.exports = app;

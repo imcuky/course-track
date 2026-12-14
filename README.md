@@ -1,61 +1,28 @@
-# CourseTrack: A Multilingual Academic Task Management System
+# CourseTrack
 
-CourseTrack is a comprehensive web application that helps students manage their academic assignments and schedule through an intuitive interface. The application provides real-time tracking of assignments, calendar-based event planning, and smart notifications in multiple languages (English and French).
+CourseTrack is a fast, multilingual (English / French) academic task, deadline, and schedule manager built with React 18, Vite, and Express.
 
-The system enables students to create, track, and update assignments with detailed information including due dates, course names, and completion status. It features a calendar view for visualizing deadlines and events, along with a notification center that highlights upcoming and overdue tasks. The multilingual support ensures accessibility for both English and French-speaking users, making it ideal for diverse academic environments.
+## Features
+- **Overview**: Live workspace statistics and quick-start workflow.
+- **Assignment Dashboard**: Create, edit, search, filter (`All`, `Active`, `Done`, `Overdue`), toggle completion optimistically, update due dates inline, and delete assignments.
+- **Calendar View**: Native localized monthly grid (`EN` / `FR`) with selected-day agenda, assignment due markers, and full event scheduling/editing/deletion.
+- **Notification Center**: Automatically surfaces overdue tasks, upcoming assignments (next 7 days), and upcoming events with one-click completion.
+- **Storage**: Connects to MongoDB (`MONGODB_URI`) when available, and seamlessly falls back to local JSON persistence (`backend/data.json`) with in-memory JSON buffer caching.
 
-## Repository Structure
-```
-.
-├── Dockerfile                 # Container configuration for deployment
-├── package.json              # Node.js project configuration and dependencies
-├── backend/                  # Backend server implementation
-│   ├── package.json         # Backend dependencies
-│   └── server.js            # Express server and API endpoints
-├── frontend/                 # Frontend React application
-│   ├── translations/    # Internationalization files (EN/FR)
-│   ├── AssignmentDashboard.js    # Assignment management interface
-│   ├── CalendarView.js           # Calendar visualization component
-│   ├── NotificationCenter.js     # Notification management system
-│   ├── TaskCard.js              # Reusable assignment card component
-│   ├── ConnectedApp.js          # Main application router and layout
-│   └── Context.js               # Application state management
-└── public/              # Static assets and HTML entry point
+## Quick Start
 
-```
-
-## Usage Instructions
-### Prerequisites
-- Node.js 14 or higher
-- npm package manager
-- MongoDB (running on localhost:27017)
-
-### Installation
-#### Step 1
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd coursetrack
-
-```
-
-#### Step 2
-```bash
-# Install backend dependencies
-cd ../backend
+# 1. Install frontend & backend dependencies
 npm install
+npm --prefix backend install
 
-# Start the backend server
-cd ../backend
-node server.js
+# 2. Build production bundle and run full-stack server on :5000
+npm run build
+npm --prefix backend start
 ```
-#### Step 3
+
+For development with hot reload:
 ```bash
-# Install frontend dependencies
-cd frontend
-npm install
-
-# Run the App
-npm start
-
+npm --prefix backend start   # API on :5000
+npm run dev                  # Vite dev server on :3000 (proxies /api -> :5000)
 ```
